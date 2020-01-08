@@ -15,9 +15,10 @@ matches. The MD field ought to match the CIGAR string.
 Parse MD:Z tag (without insertions)
 ---
 * We can see if there is an insertion by checking the CIGAR tag
+
 ```python
-## [(140, 'M'), (1, 'D'), (9, 'M')]
-## 140^G9
+## cigar -- [(140, 'M'), (1, 'D'), (9, 'M')]
+## MD:Z  -- 140^G9
 # reference read CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGC
 # sam read CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGCCTTTGCC
 
@@ -52,19 +53,17 @@ def parse_mdz(cigar, mdz_raw, ref, read, pos, qual):
     for i in mdz:
       # for each item in the MD:Z string 
       # split the item into number and letter
-            m = r.match(i)
-            match_len = int(m.group(1))
-            base = m.group(2)
-            if "^" not in base:
-                # this mean a single nt change
-                mut_list.append(base+"|"+str(pos+read_pos+match_len)+"|"+read[read_pos+match_len])
-                read_pos += match_len+1 
-            else: # deletion
-                mut_list.append(str(pos+match_len+1)+"|"+base[1:]+"|del")
-                read_pos += match_len
+      m = r.match(i)
+      match_len = int(m.group(1))
+      base = m.group(2)
+      if "^" not in base:
+        # this mean a single nt change
+        mut_list.append(base+"|"+str(pos+read_pos+match_len)+"|"+read[read_pos+match_len])
+        read_pos += match_len+1 
+      else: # deletion
+        mut_list.append(str(pos+match_len+1)+"|"+base[1:]+"|del")
+        read_pos += match_len
         
-        return mut_list
-
-  
+    return mut_list
 ```
 
