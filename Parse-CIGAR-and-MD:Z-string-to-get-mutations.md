@@ -1,7 +1,7 @@
 In this post, I would like to summary about how to get mutations from SAM file using CIGAR string and MD:Z string. 
 
 CIGAR and MD:Z string in SAM file
-***
+---
 
 1. How to read CIGAR string [Link](https://drive5.com/usearch/manual/cigar.html)
 2. > MD:Z:[0-9]+(([A-Z]|\^[A-Z]+)[0-9]+)* String for mismatching positions.
