@@ -15,7 +15,7 @@ matches. The MD field ought to match the CIGAR string.
 Parse MD:Z tag (without insertions)
 ---
 * We can see if there is an insertion by checking the CIGAR tag
-
+* Note here all the coordinates in output list are 1-based
 ```python
 
 Example 1:
@@ -23,16 +23,27 @@ Example 1:
 ## MD:Z  -- 140^G9
 # reference read
 # CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGC
-# sam read
+# sam read pos: 1799
 # CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGCCTTTGCC
+# mutations: ['1940|G|del']
 
 Example 2: 
-## cigar -- [(12, 'M'), (1, 'D'), (137, 'M')]
-## MD:Z  -- 12^A76C60
+## cigar --[(123, 'M'), (1, 'D'), (27, 'M')]
+## MD:Z  -- 123^A5T0G0G19
+# reference read
+# CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGCC
+# sam read - pos: 1799
+# CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCTGTTCGTTAAGGACGAGGCCTTTGCCC
+# mutations: ['1922|A|del', 'T|1928|G', 'G|1929|T', 'G|1930|T']
+
+Example 3: 
+## cigar -- [(149, 'M')]
+## mdz   -- 102G0T0A34A9
 # reference read
 # CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGC
-# sam read
-# CTTGTCAATGTGAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATTATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGCC
+# sam read - pos: 1799
+# CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCAAGGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGCGGCCTTTGC
+# mutations: ['G|1901|A', 'T|1902|A', 'A|1903|G', 'A|1938|C']
 
 def parse_mdz(cigar, mdz_raw, ref, read, pos, qual):
   """
@@ -47,6 +58,9 @@ def parse_mdz(cigar, mdz_raw, ref, read, pos, qual):
   Get mutation from MD:Z string
   Insertions are not represented by MD:Z tag
   Insertions are processed from CIGAR string
+  
+  Return a list of mutations in the format:
+  ["pos|bp|snp/del"]
   """
   pos = int(pos)
 
@@ -55,27 +69,28 @@ def parse_mdz(cigar, mdz_raw, ref, read, pos, qual):
   if cigar[0][1] =="S":
     # adjust read position
     pos -= cigar[0][0]
-    # 2. for the MD:Z string
-    # split the string into chunks with mutations
-    # i.e ['13C', '14T', '0T', '0G']
-    mdz = re.findall('.*?[.ATCG]+', mdz_raw)
-    r = re.compile("([0-9]+)([a-zA-Z\^]+)")
-    read_pos = 0
-    mut_list = []
-    for i in mdz:
-      # for each item in the MD:Z string 
-      # split the item into number and letter
-      m = r.match(i)
-      match_len = int(m.group(1))
-      base = m.group(2)
-      if "^" not in base:
-        # this mean a single nt change
-        mut_list.append(base+"|"+str(pos+read_pos+match_len)+"|"+read[read_pos+match_len])
-        read_pos += match_len+1 
-      else: # deletion
-        mut_list.append(str(pos+match_len+1)+"|"+base[1:]+"|del")
-        read_pos += match_len
+
+  # 2. for the MD:Z string
+  # split the string into chunks with mutations
+  # i.e ['13C', '14T', '0T', '0G']
+  mdz = re.findall('.*?[.ATCG]+', mdz_raw)
+  r = re.compile("([0-9]+)([a-zA-Z\^]+)")
+  read_pos = 0
+  mut_list = []
+  for i in mdz:
+    # for each item in the MD:Z string 
+    # split the item into number and letter
+    m = r.match(i)
+    match_len = int(m.group(1))
+    base = m.group(2)
+    if "^" not in base:
+      # this mean a single nt change
+      mut_list.append(base+"|"+str(pos+read_pos+match_len)+"|"+read[read_pos+match_len])
+      read_pos += match_len+1 
+    else: # deletion
+      mut_list.append(str(pos+match_len)+"|"+base[1:]+"|del")
+      read_pos += match_len + len(base[1:])
         
-    return mut_list
+  return mut_list
 ```
 
