@@ -18,7 +18,53 @@ Parse MD:Z tag (without insertions)
 ```python
 ## [(140, 'M'), (1, 'D'), (9, 'M')]
 ## 140^G9
-CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGC
-CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGCCTTTGCC
+# reference read CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGC
+# sam read CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGCCTTTGCC
+
+def parse_mdz(cigar, mdz_raw, ref, read, pos, qual):
+  """
+  parse mdz tag (without insertion in the read)
+  cigar: CIGAR string from SAM file
+  mdz: MD:Z:tag from SAM file
+  ref: Reference sequence (templete sequence)
+  read: Read from SAM file
+  read_pos: Mapping position of this read
+  qual: Quality score sequence of this read
+        
+  Get mutation from MD:Z string
+  Insertions are not represented by MD:Z tag
+  Insertions are processed from CIGAR string
+  """
+  pos = int(pos)
+
+  # 1. check starting point of the sequence 
+  # remove soft clipped bases and adjust for location 
+  if cigar[0][1] =="S":
+    # adjust read position
+    pos -= cigar[0][0]
+    # 2. for the MD:Z string
+    # split the string into chunks with mutations
+    # i.e ['13C', '14T', '0T', '0G']
+    mdz = re.findall('.*?[.ATCG]+', mdz_raw)
+    r = re.compile("([0-9]+)([a-zA-Z\^]+)")
+    read_pos = 0
+    mut_list = []
+    for i in mdz:
+      # for each item in the MD:Z string 
+      # split the item into number and letter
+            m = r.match(i)
+            match_len = int(m.group(1))
+            base = m.group(2)
+            if "^" not in base:
+                # this mean a single nt change
+                mut_list.append(base+"|"+str(pos+read_pos+match_len)+"|"+read[read_pos+match_len])
+                read_pos += match_len+1 
+            else: # deletion
+                mut_list.append(str(pos+match_len+1)+"|"+base[1:]+"|del")
+                read_pos += match_len
+        
+        return mut_list
+
+  
 ```
 
