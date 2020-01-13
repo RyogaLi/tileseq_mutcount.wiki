@@ -1,4 +1,4 @@
-In this post, I would like to summary about how to get mutations from SAM file using CIGAR string and MD:Z string. 
+In this post, I would like to summary about how to get mutations from SAM file using CIGAR string and MD:Z string. ALl the functions here can be found in the python script `locate_mut.py`
 
 CIGAR and MD:Z string in SAM file
 ---
@@ -52,14 +52,15 @@ CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGG
 Example 3: 
 ## CIGAR -- [(142, 'M'), (1, 'D'), (7, 'M')]
 ## MDZ   -- 68C73^C7
+# reference read
 CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGCC
+# sam read - pos: 1799
 CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGAATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCTTTGCC
-1799
-['C|1867|A', '1941|C|del']
+# mutations: ['C|1867|A', '1941|C|del']
 ```
 
+* how to divide CIGAR into a list of tuples
 ```python
-# how to divide CIGAR into list of tuples
 # can also do it with re
 import cigar
 CIGAR = "142M1D7M"
@@ -71,9 +72,9 @@ print(cigar_list)
 ```python
 def parse_mdz(cigar, mdz_raw, ref, read, pos, qual):
   """
-  cigar: CIGAR string from SAM file '142M1D7M'
-  mdz: MD:Z:tag from SAM file
-  ref: Reference sequence (templete sequence)
+  cigar: CIGAR string from SAM file [(142, 'M'), (1, 'D'), (7, 'M')]
+  mdz: MD:Z:tag from SAM file '68C73^C7'
+  ref: Reference sequence (template sequence) 
   read: Read from SAM file
   read_pos: Mapping position of this read. Where the first base maps to
   qual: Quality score sequence of this read
@@ -93,27 +94,37 @@ def parse_mdz(cigar, mdz_raw, ref, read, pos, qual):
 
   # user regular expression to split the MD:Z string into chunks with mutations
   # i.e `13C14^T4T0G46` -- ['13C', '14^T', '4T', '0G']
-  
   mdz = re.findall('.*?[.ATCG]+', mdz_raw)
   r = re.compile("([0-9]+)([a-zA-Z\^]+)")
 
-  read_pos = 0
-  mut_list = []
-  for i in mdz:
-    # for each item in the MD:Z string 
-    # split the item into number and letter
-    m = r.match(i)
-    match_len = int(m.group(1))
-    base = m.group(2)
-    if "^" not in base:
-      # this mean a single nt change
-      mut_list.append(base+"|"+str(pos+read_pos+match_len)+"|"+read[read_pos+match_len])
-      read_pos += match_len+1 
-    else: # deletion
-      mut_list.append(str(pos+match_len)+"|"+base[1:]+"|del")
-      read_pos += match_len + len(base[1:])
-        
-  return mut_list
+  read_pos = 0 + clip # track positions on the read, it starts after the clipped region
+  mut_list = [] # store mutations 
+  deleted_len = 0 # track number of bases that were deleted
+  for i in mdz: # parsing the read from left to right
+      # for each item in the MD:Z string 
+      # split the item into number and letter
+      m = r.match(i)
+      match_len = int(m.group(1))
+      base = m.group(2)
+      if "^" not in base:
+         # this means a single nt change
+         # base = reference base
+         # pos+read_pos-clip = read starting point + # of bp mapped since that point - clipped base (because they are not on reference sequence)
+         # read_pos-deleted_len = # of bases mapped since the beginnig of this read - number of bases deleted
+         read_pos += match_len # update read position as we are moving to the right
+         mut_list.append(base+"|"+str(pos+read_pos-clip)+"|"+read[read_pos-deleted_len])
+         read_pos += 1
+      else: # deletion
+         read_pos += match_len # update read position as we are moving to the right
+         # pos+read_pos-clip = read starting point + # of bp mapped since that point - clipped base (because they are not on reference sequence)
+         # base[1:] = bases that were deleted
+         mut_list.append(str(pos+read_pos-clip)+"|"+base[1:]+"|del")
+         # update number of deleted bases
+         deleted_len += len(base[1:])
+         read_pos += len(base[1:])
+
+   return mut_list
+
 ```
 
 Parse MD:Z tag (with insertions)
