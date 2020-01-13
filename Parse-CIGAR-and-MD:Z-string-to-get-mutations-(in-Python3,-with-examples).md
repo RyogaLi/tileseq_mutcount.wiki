@@ -69,6 +69,8 @@ print(cigar_list)
 # [(142, 'M'), (1, 'D'), (7, 'M')]
 ```
 
+* Function to locate mutations in a given Sam file entry
+
 ```python
 def parse_mdz(cigar, mdz_raw, ref, read, pos, qual):
   """
@@ -129,22 +131,64 @@ def parse_mdz(cigar, mdz_raw, ref, read, pos, qual):
 
 Parse MD:Z tag (with insertions)
 ---
-* In this case, we need to parse CIGAR string with MD:Z tag
-* For example, 
+* In this case, we need to parse CIGAR string with MD:Z tag to find insertions
+* The MDZ part is slightly different because we also want to count for insertions when we try to identify SNPs
+
+* In this case, the insertion happened at base 93 but it doesn't show on the MD:Z string. Instead it shows 95 bp mapped to the reference.
 ```
+Example 1:
 ## CIGAR -- [(11, 'M'), (1, 'D'), (92, 'M'), (1, 'I'), (3, 'M'), (1, 'D'), (42, 'M')]
-## MD:Z  -- 11^G95^G42
+## MDZ   -- 11^G95^G42
 # reference read
-# CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGC
-# sam read - pos: 1799
-# CTTGTCAATGTAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAAGTGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGCC
+CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGCC
+# sam read: pos 1799
+CTTGTCAATGTAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAAGTGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGCC
 ```
 
-My approach is to get the insertion position and length first and store them into a list of lists. We can obtain this information by looking at the CIGAR string. In the example above, the insertion happened after the reference base `103(11+92)`
+My approach is to get the insertion position and length first and store them into a list. We can obtain this information by looking at the CIGAR string. In the example above, the insertion happened after the reference base `103(11+92)`. (See the full function at the end of this post)
 
 ```python
 # check CIGAR string and get a list contains the insertion position and inserted length
 
+mut_list = []
+
+# check insertion position in cigar string
+# this position corresponds to the reference sequence
+# i.e if pos = 110 means the base 110 was inserted (all 1-based indices)
+
+ins_pos_ref = 0 # on ref sequence where was the insertion
+ins_pos = [] # store [ins_pos, ins_len]
+
+mapped = 0
+deleted = 0
+for i in cigar:
+  if i[1] != "I": # not insertion
+    ins_pos_ref += int(i[0])
+    if i[1] == "M": # track number of bases mapped
+      mapped += int(i[0])
+    if i[1] == "D": # track number of bases deleted
+      deleted += int(i[0])
+  else:
+    # based on number of bases mapped, get the inserted base from the read
+    ins_base = read[mapped:mapped+int(i[0])]
+    # keep the insertion position and inserted lenth in a list
+    ins_pos.append([ins_pos_ref, int(i[0])]) 
+    # add the insertion to mut_list
+    mut_list.append(str(pos+mapped+deleted)+"|"+ins_base+"|ins")
 ```
 
+Then we can merge this with the MDZ string. When parsing the MDZ string, we need to keep tracking if insertions occurred  when it shows 'mapped' on MDZ
+This becomes a simpler problem if we think about that we have two input lists:
+```python
+ins_pos = [[10, 1], [103, 1]] # list sorted base on the first element of each pair
+pos = [14, 30, 70, 5]
+```
+Now we are trying to see at which point the sum of items in list_b is greater than items in `list_a[i][0]`, if so, add `list_a[i][1]` to the sum. This means that at which point we need to count the insertions as we are moving the cursor to the right. 
 
+For example, in this case the output would look like:
+```
+# [14+1, 14+1+30, 14+1+30+70+1, 14+1+30+70+1+5]
+# 14+1 because 14 is greater than 10
+# 14+1+30+70+1 because 14+1+30+70 is greater than 103
+[15, 45, 116, 121]
+```
