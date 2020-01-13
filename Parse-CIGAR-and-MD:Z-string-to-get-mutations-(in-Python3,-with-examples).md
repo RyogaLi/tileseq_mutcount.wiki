@@ -10,12 +10,19 @@ The MD field aims to achieve SNP/indel calling without looking at the reference.
 by an A on the reference which is different from the aligned read base; the next 5 reference bases are
 matches followed by a 2bp deletion from the reference; the deleted sequence is AC; the last 6 bases are
 matches. The MD field ought to match the CIGAR string.
-3. Note that for MD:Z tag, it ignores insertions. We can combine these two to call mutations in a given read 
+3. For MD:Z tag, it ignores insertions. We can combine these two to call mutations in a given read 
+
+The output contains 3 types of mutaitons: 
+---
+1. Insertion: [ref_base|inserted_bases|ins]
+2. Deletion: [ref_base|deleted_bases|del]
+3. SNP: [ref_base|ref_pos|alt_base]
 
 Parse MD:Z tag (without insertions)
 ---
 * We can see if there is an insertion by checking the CIGAR tag
 * Note here all the coordinates in output list are 1-based
+
 
 1. In this example, base 141 was deleted. that would convert to the reference base 1939
 ```python
