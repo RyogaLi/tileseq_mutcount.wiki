@@ -12,7 +12,7 @@ matches followed by a 2bp deletion from the reference; the deleted sequence is A
 matches. The MD field ought to match the CIGAR string.
 3. For MD:Z tag, it ignores insertions. We can combine these two to call mutations in a given read 
 
-The output contains 3 types of mutaitons: 
+The output contains 3 types of mutaitons 
 ---
 1. Insertion: [ref_base|inserted_bases|ins]
 2. Deletion: [ref_base|deleted_bases|del]
@@ -22,7 +22,6 @@ Parse MD:Z tag (without insertions)
 ---
 * We can see if there is an insertion by checking the CIGAR tag
 * Note here all the coordinates in output list are 1-based
-
 
 1. In this example, base 141 was deleted. that would convert to the reference base 1939
 ```python
@@ -48,6 +47,7 @@ CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGG
 # mutations: ['1922|A|del', 'T|1928|G', 'G|1929|T', 'G|1930|T']
 ```
 
+3. In this example, base 69 was changed from `C` to `A`, followed by 73 bases match and 1bp deletion
 ```
 Example 3: 
 ## CIGAR -- [(142, 'M'), (1, 'D'), (7, 'M')]
@@ -57,37 +57,46 @@ CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGAATCTTCCCTGG
 1799
 ['C|1867|A', '1941|C|del']
 ```
+
+```python
+# how to divide CIGAR into list of tuples
+# can also do it with re
+import cigar
+CIGAR = "142M1D7M"
+cigar_list = list(cigar.Cigar(CIGAR).items())
+print(cigar_list)
+# [(142, 'M'), (1, 'D'), (7, 'M')]
+```
+
 ```python
 def parse_mdz(cigar, mdz_raw, ref, read, pos, qual):
   """
-  parse mdz tag (without insertion in the read)
-  cigar: CIGAR string from SAM file
+  cigar: CIGAR string from SAM file '142M1D7M'
   mdz: MD:Z:tag from SAM file
   ref: Reference sequence (templete sequence)
   read: Read from SAM file
-  read_pos: Mapping position of this read
+  read_pos: Mapping position of this read. Where the first base maps to
   qual: Quality score sequence of this read
         
   Get mutation from MD:Z string
   Insertions are not represented by MD:Z tag
   Insertions are processed from CIGAR string
-  
-  Return a list of mutations in the format:
-  ["pos|bp|snp/del"]
   """
-  pos = int(pos)
-
-  # 1. check starting point of the sequence 
+  # check soft clipped bases
+  # soft clipped means that the bases on the read were clipped when mapping
+  clip = 0
+  # We can use this to adjust the starting point of the sequence 
   # remove soft clipped bases and adjust for location 
-  if cigar[0][1] =="S":
-    # adjust read position
-    pos -= cigar[0][0]
+  if cigar[0][1] =="S": # it always occurs in the beginning or at the end
+     # adjust read position
+     clip += cigar[0][0]
 
-  # 2. for the MD:Z string
-  # split the string into chunks with mutations
-  # i.e ['13C', '14T', '0T', '0G']
+  # user regular expression to split the MD:Z string into chunks with mutations
+  # i.e `13C14^T4T0G46` -- ['13C', '14^T', '4T', '0G']
+  
   mdz = re.findall('.*?[.ATCG]+', mdz_raw)
   r = re.compile("([0-9]+)([a-zA-Z\^]+)")
+
   read_pos = 0
   mut_list = []
   for i in mdz:
