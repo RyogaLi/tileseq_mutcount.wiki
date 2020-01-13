@@ -26,6 +26,7 @@ Example 1:
 # sam read pos: 1799
 # CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGCCTTTGCC
 # mutations: ['1940|G|del']
+```
 
 Example 2: 
 ## cigar --[(123, 'M'), (1, 'D'), (27, 'M')]
@@ -105,6 +106,13 @@ Parse MD:Z tag (with insertions)
 # CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGC
 # sam read - pos: 1799
 # CTTGTCAATGTAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAAGTGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGCC
+```
+
+My approach is to get the insertion position and length first and store them into a list of lists. We can obtain this information by looking at the CIGAR string. In the example above, the insertion happened after the reference base `103(11+92)`
+
+```python
+# check CIGAR string and get a list contains the insertion position and inserted length
+
 ```
 
 
