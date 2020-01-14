@@ -13,16 +13,16 @@ matches followed by a 2bp deletion from the reference; the deleted sequence is A
 matches. The MD field ought to match the CIGAR string.
 3. For MD:Z tag, it ignores insertions. We can combine these two to call mutations in a given read 
 
-The output contains 3 types of mutaitons 
+The output contains 3 types of mutations 
 ---
-1. Insertion: `[ref_base|inserted_bases|ins]`
-2. Deletion: `[ref_base|deleted_bases|del]`
+1. Insertion: `[ref_pos|inserted_bases|ins]`
+2. Deletion: `[ref_pos|deleted_bases|del]`
 3. SNP: `[ref_base|ref_pos|alt_base]`
 
 Parsing the MD:Z tag (without insertions)
 ---
 * We can see if there is an insertion by checking the CIGAR tag, if there's no insertion in a read, we can get all the mutations solely from the MD:Z tag.
-* Note here all the coordinates in output list are 1-based.
+* Note here all the coordinates in the output list are 1-based.
 
 1. In this example, base 141 of this read was deleted. that would convert to the reference base 1939
 ```python
@@ -76,7 +76,7 @@ print(cigar_list)
 def parse_mdz(cigar, mdz_raw, ref, read, pos, qual):
   """
   cigar: CIGAR string from SAM file [(142, 'M'), (1, 'D'), (7, 'M')]
-  mdz: MD:Z:tag from SAM file '68C73^C7'
+  mdz: MD:Z tag from SAM file '68C73^C7'
   ref: Reference sequence (template sequence) 
   read: Read from SAM file
   read_pos: Mapping position of this read. Where the first base maps to
@@ -195,7 +195,7 @@ For example, in this case the output would look like:
 [15, 45, 116, 121]
 ```
 
-Here is the code to locate mutations given insertion positions and insertion len. It is similar to the first function (they can be merged together into one function)
+Here is the code to locate mutations given insertion positions and insertion length. It is similar to the first function (they can be merged together into one function)
 
 ```python
 # parse snp and deletion from mdz string
