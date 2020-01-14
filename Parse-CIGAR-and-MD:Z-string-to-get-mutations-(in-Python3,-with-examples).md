@@ -192,3 +192,46 @@ For example, in this case the output would look like:
 # 14+1+30+70+1 because 14+1+30+70 is greater than 103
 [15, 45, 116, 121]
 ```
+
+Here is the code to locate mutations given insertion positions and insertion len. It is similar to the first function (they can be merged together into one function)
+
+```python
+# parse snp and deletion from mdz string
+# given the inserted position on reference sequence
+r = re.compile("([0-9]+)([a-zA-Z\^]+)")
+        
+read_pos = 0 + clip # on the sam read
+deleted_len = 0 # how many bp was deleted
+map_pos = 0 # how many bp was mapped (non insertion track)
+        
+iter_ins = iter(ins_pos) # create iterator to go through ins_pos
+ins = next(iter_ins, None) # if we reach the end, return None
+        
+inserted_pos = 0
+for i in mdz:
+  # for each item in the MD:Z string 
+  # split the item into number and letter
+  m = r.match(i)
+  match_len = int(m.group(1))
+  base = m.group(2)
+
+  map_pos += match_len # update how many bp are mapped 
+  if ins and map_pos >= ins[0]:
+    inserted_pos += ins[1]
+    ins = next(iter_ins, None)
+            
+  if "^" not in base:
+    # this means a single nt change
+    read_pos += match_len 
+    mut_list.append(base+"|"+str(pos+read_pos-clip)+"|"+read[read_pos+inserted_pos-deleted_len])
+    map_pos += len(base)
+    read_pos += 1
+  else: # deletion
+    read_pos += match_len
+    mut_list.append(str(pos+read_pos-clip)+"|"+base[1:]+"|del")
+    deleted_len += len(base[1:])
+    read_pos += len(base[1:])
+    map_pos -= len(base[1:])
+        
+return mut_list
+```
