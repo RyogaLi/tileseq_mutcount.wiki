@@ -1,10 +1,11 @@
-In this post, I would like to summary about how to get mutations from SAM file using CIGAR string and MD:Z string. ALl the functions here can be found in the python script `locate_mut.py`
+In this post, I would like to summary about how to get mutations from the SAM files using CIGAR string and MD:Z string. All the functions here can be found in the python script `locate_mut.py`
 
 CIGAR and MD:Z string in SAM file
 ---
 
 1. How to read CIGAR string [Link](https://drive5.com/usearch/manual/cigar.html)
-2. > MD:Z:[0-9]+(([A-Z]|\^[A-Z]+)[0-9]+)* String for mismatching positions.
+2. MD:Z tag: 
+> MD:Z:[0-9]+(([A-Z]|\^[A-Z]+)[0-9]+)* String for mismatching positions.
 The MD field aims to achieve SNP/indel calling without looking at the reference. For example, a string
 ‘10A5^AC6’ means from the leftmost reference base in the alignment, there are 10 matches followed
 by an A on the reference which is different from the aligned read base; the next 5 reference bases are
@@ -14,16 +15,16 @@ matches. The MD field ought to match the CIGAR string.
 
 The output contains 3 types of mutaitons 
 ---
-1. Insertion: [ref_base|inserted_bases|ins]
-2. Deletion: [ref_base|deleted_bases|del]
-3. SNP: [ref_base|ref_pos|alt_base]
+1. Insertion: `[ref_base|inserted_bases|ins]`
+2. Deletion: `[ref_base|deleted_bases|del]`
+3. SNP: `[ref_base|ref_pos|alt_base]`
 
-Parse MD:Z tag (without insertions)
+Parsing the MD:Z tag (without insertions)
 ---
-* We can see if there is an insertion by checking the CIGAR tag
-* Note here all the coordinates in output list are 1-based
+* We can see if there is an insertion by checking the CIGAR tag, if there's no insertion in a read, we can get all the mutations solely from the MD:Z tag.
+* Note here all the coordinates in output list are 1-based.
 
-1. In this example, base 141 was deleted. that would convert to the reference base 1939
+1. In this example, base 141 of this read was deleted. that would convert to the reference base 1939
 ```python
 Example 1:
 ## cigar -- [(140, 'M'), (1, 'D'), (9, 'M')]
@@ -32,7 +33,7 @@ Example 1:
 CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGC
 # sam read pos: 1799
 CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGCCTTTGCC
-# mutations: ['1939|G|del']
+## mutations: ['1939|G|del']
 ```
 
 2. In this example, base 124 was deleted, 5bp after that, 3 bases were changed (ref:TGG)
@@ -115,7 +116,8 @@ def parse_mdz(cigar, mdz_raw, ref, read, pos, qual):
          # read_pos-deleted_len = # of bases mapped since the beginnig of this read - number of bases deleted
          read_pos += match_len # update read position as we are moving to the right
          mut_list.append(base+"|"+str(pos+read_pos-clip)+"|"+read[read_pos-deleted_len])
-         read_pos += 1
+         read_pos += 1 # add 1 for the current base
+
       else: # deletion
          read_pos += match_len # update read position as we are moving to the right
          # pos+read_pos-clip = read starting point + # of bp mapped since that point - clipped base (because they are not on reference sequence)
@@ -129,12 +131,12 @@ def parse_mdz(cigar, mdz_raw, ref, read, pos, qual):
 
 ```
 
-Parse MD:Z tag (with insertions)
+Parsing the MD:Z tag (with insertions)
 ---
 * In this case, we need to parse CIGAR string with MD:Z tag to find insertions
 * The MDZ part is slightly different because we also want to count for insertions when we try to identify SNPs
 
-* In this case, the insertion happened at base 93 but it doesn't show on the MD:Z string. Instead it shows 95 bp mapped to the reference.
+* In this example, the insertion happened at base 93 but it doesn't show on the MD:Z tag. Instead it shows 95 bp mapped to the reference.
 ```
 Example 1:
 ## CIGAR -- [(11, 'M'), (1, 'D'), (92, 'M'), (1, 'I'), (3, 'M'), (1, 'D'), (42, 'M')]
@@ -145,7 +147,7 @@ CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGG
 CTTGTCAATGTAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAAGTGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGCC
 ```
 
-My approach is to get the insertion position and length first and store them into a list. We can obtain this information by looking at the CIGAR string. In the example above, the insertion happened after the reference base `103(11+92)`. (See the full function at the end of this post)
+My approach is to get the insertion position and length first and store them into a list. We can obtain this information by looking at the CIGAR string. In the example above, the insertion happened after the reference base `103(11+92)`. (See the full function in `locate_mut.py`)
 
 ```python
 # check CIGAR string and get a list contains the insertion position and inserted length
@@ -153,8 +155,8 @@ My approach is to get the insertion position and length first and store them int
 mut_list = []
 
 # check insertion position in cigar string
-# this position corresponds to the reference sequence
-# i.e if pos = 110 means the base 110 was inserted (all 1-based indices)
+# This position corresponds to the reference sequence
+# i.e if pos = 110 means the base 110 on the read was inserted (all 1-based indices)
 
 ins_pos_ref = 0 # on ref sequence where was the insertion
 ins_pos = [] # store [ins_pos, ins_len]
