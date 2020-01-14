@@ -26,6 +26,9 @@ How to read HGVS? - Notes from [Sequence Variant Nomenclature](https://varnomen.
 #### 4. Deletion-Insertion
  > Deletion-insertion (delins): a sequence change where, compared to a reference sequence, one or more nucleotides are replaced by one or more other nucleotides and which is not a substitution, inversion or conversion.
 
+ > Two variants separated by one or more nucleotides should preferably be described individually and not as a “delins”
+exception: two variants separated by one nucleotide, together affecting one amino acid, should be described as a “delins” (e.g. c.142_144delinsTGG (p.Arg48Trp)).
+
 **Format:** “prefix”“position(s)_deleted”“delins”“inserted_sequence”, e.g. g.123_127delinsAG
 
 **Example:** `c.142_144delinsTGG`
@@ -33,4 +36,5 @@ How to read HGVS? - Notes from [Sequence Variant Nomenclature](https://varnomen.
 
 Converting a list of mutations to HGVS
 ---
-input mutations are 
+
+Input mutations are in the format: `[ref_base|ref_pos|alt_base] (for SNP)` `[ref_pos|ref_base|del] (For deletion)` `[ref_pos|ins_base|ins] (for insertion)`
