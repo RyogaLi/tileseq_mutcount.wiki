@@ -4,12 +4,12 @@ How to read HGVS? - Notes from [Sequence Variant Nomenclature](https://varnomen.
 ---
 #### 1. DNA substitution
   > Substitution: a sequence change where, compared to a reference sequence, one nucleotide is replaced by one other nucleotide.
-  Format: “prefix”“position_substituted”“reference_nucleotide””>”new_nucleotide”, e.g. g.123A>G
-  “prefix” = reference sequence used = g.
-  “position_substituted” = position nucleotide sustituted = 123
-  “reference_nucleotide” = nucleotide at reference position = A
-  ”>” = type of change is a substitution = >
-  “new_nucleotide” = substituted nucleotide = G
+  > Format: “prefix”“position_substituted”“reference_nucleotide””>”new_nucleotide”, e.g. g.123A>G
+  > “prefix” = reference sequence used = g.
+  > “position_substituted” = position nucleotide sustituted = 123
+  > “reference_nucleotide” = nucleotide at reference position = A
+  > ”>” = type of change is a substitution = >
+  > “new_nucleotide” = substituted nucleotide = G
 
 **Example:** `c.[79G>T;96C>T]` `c.123=`
 
