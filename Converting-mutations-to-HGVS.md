@@ -11,7 +11,7 @@ How to read HGVS? - Notes from [Sequence Variant Nomenclature](https://varnomen.
   ”>” = type of change is a substitution = >
   “new_nucleotide” = substituted nucleotide = G
 
-**Example: ** `c.[79G>T;96C>T]` `c.123=`
+**Example:** `c.[79G>T;96C>T]` `c.123=`
 
 #### 2. Deletion
  > Deletion a sequence change where, compared to a reference sequence, one or more nucleotides are not present (deleted).
