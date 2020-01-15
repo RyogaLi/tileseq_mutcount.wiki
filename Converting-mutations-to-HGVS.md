@@ -38,3 +38,34 @@ Converting a list of mutations to HGVS
 ---
 
 Input mutations are in the format: `[ref_base|ref_pos|alt_base] (for SNP)` `[ref_pos|ref_base|del] (For deletion)` `[ref_pos|ins_base|ins] (for insertion)`
+
+Pseudo code for converting SNP
+
+```python
+mut = [] # output mutations
+concec_pos = []
+combined_bases = ""
+while i in range(len(mut_list)):
+  ref_pos = int(mut_list[i][0])
+  ref = mut_list[i][1]
+  alt = mut_list[i][2]
+  if concec_pos == []:
+    concec_pos.append(mut_list[i])
+    combined_bases += alt
+  else:
+    # check if this item is within the range for delins
+    if mut_list[i] <= concec_pos[0] + 2:
+      # update posisiton in concec_pos
+      concec_pos[-1] = mut_list[i]
+      # updata bases in combined_bases
+      combined_bases += ref_seq[concec_pos[0]:mut_list[i]]
+    else:
+      # convert concec_pos into hgvs
+      to_hgvs(concec_pos, combined_bases, mut)
+      # update concec_pos with this position
+      concec_pos = [mut_list[i]]
+      combined_bases = alt
+
+if concec_pos != []: # check if all the mutations are converted
+  to_hgvs(concec_pos, combined_bases, mut)
+```
