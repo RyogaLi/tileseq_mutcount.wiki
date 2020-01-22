@@ -17,7 +17,7 @@ The output contains 3 types of mutations
 ---
 1. Insertion: `[ref_pos|inserted_bases|ins]`
 2. Deletion: `[ref_pos|deleted_bases|del]`
-3. SNP: `[ref_base|ref_pos|alt_base]`
+3. SNP: `[ref_pos|ref_base|alt_base]`
 
 Parsing the MD:Z tag (without insertions)
 ---
@@ -45,7 +45,7 @@ Example 2:
 CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGCC
 # sam read - pos: 1799
 CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCTGTTCGTTAAGGACGAGGCCTTTGCCC
-# mutations: ['1922|A|del', 'T|1928|G', 'G|1929|T', 'G|1930|T']
+# mutations: ['1922|A|del', '1928|T|G', '1929|G|T', '1930|G|T']
 ```
 
 3. In this example, base 69 was changed from `C` to `A`, followed by 73 bases match and 1bp deletion
@@ -57,7 +57,7 @@ Example 3:
 CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGCATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCCTTTGCC
 # sam read - pos: 1799
 CTTGTCAATGTGAAGGGTGAAAACATCACCAATGCCCCTGAACTGCAGCCGAATGCTGTCACTTGGGGAATCTTCCCTGGGCGAGAGATCATCCAGCCCACCGTAGTGGATCCCGTCAGCTTCATGTTCTGGAAGGACGAGGCTTTGCC
-# mutations: ['C|1867|A', '1941|C|del']
+# mutations: ['1867|C|A', '1941|C|del']
 ```
 
 * how to divide CIGAR into a list of tuples
@@ -115,7 +115,7 @@ def parse_mdz(cigar, mdz_raw, ref, read, pos, qual):
          # pos+read_pos-clip = read starting point + # of bp mapped since that point - clipped base (because they are not on reference sequence)
          # read_pos-deleted_len = # of bases mapped since the beginnig of this read - number of bases deleted
          read_pos += match_len # update read position as we are moving to the right
-         mut_list.append(base+"|"+str(pos+read_pos-clip)+"|"+read[read_pos-deleted_len])
+         mut_list.append(str(pos+read_pos-clip)+"|"+base+"|"+read[read_pos-deleted_len])
          read_pos += 1 # add 1 for the current base
 
       else: # deletion
@@ -225,7 +225,7 @@ for i in mdz:
   if "^" not in base:
     # this means a single nt change
     read_pos += match_len 
-    mut_list.append(base+"|"+str(pos+read_pos-clip)+"|"+read[read_pos+inserted_pos-deleted_len])
+    mut_list.append(str(pos+read_pos-clip)+"|"+base+"|"+read[read_pos+inserted_pos-deleted_len])
     map_pos += len(base)
     read_pos += 1
   else: # deletion
