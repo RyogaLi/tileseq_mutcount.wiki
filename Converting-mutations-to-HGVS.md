@@ -69,3 +69,10 @@ while i in range(len(mut_list)):
 if concec_pos != []: # check if all the mutations are converted
   to_hgvs(concec_pos, combined_bases, mut)
 ```
+
+Pseudo code for insertion and deletion 
+* We need to keep track the most recent insertion or deletion happened 
+* If the most recent ins/del happened wihtin 2 bp before the current mutation we record this as delins
+* Else we output ins and del separately
+
+* Tricky part: what about concecutive ins del ins del... 
