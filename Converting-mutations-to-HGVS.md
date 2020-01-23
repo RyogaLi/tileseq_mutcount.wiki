@@ -70,9 +70,21 @@ if concec_pos != []: # check if all the mutations are converted
   to_hgvs(concec_pos, combined_bases, mut)
 ```
 
-Pseudo code for insertion and deletion 
+Pseudocode for insertion and deletion 
 * We need to keep track the most recent insertion or deletion happened 
-* If the most recent ins/del happened wihtin 2 bp before the current mutation we record this as delins
+* If the most recent ins/del happened within 2 bp before the current mutation we record this mutation
 * Else we output ins and del separately
 
-* Tricky part: what about concecutive ins del ins del... 
+* Tricky part: what about consecutive ins del ins del... 
+
+```python
+if a given mutation is a deletion:
+  # case 1: this is an independent deletion
+  # we can output the hgvs string for this deletion and move to the next item
+  hgvs = ***_***del
+
+  # case 2: this is co-occurring with insertions within 2bp
+  # the final hgvs would be delins
+  # Example 1: 
+  # Ref: 
+```
